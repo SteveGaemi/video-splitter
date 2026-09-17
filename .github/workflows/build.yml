@@ -11,8 +11,8 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ env.PY_VERSION }}
       - name: Test splitter
@@ -21,12 +21,13 @@ jobs:
         run: |
           python -m pip install "pyinstaller>=6.11,<7"
           pyinstaller --noconfirm --onefile --windowed --name VideoSplitter video_splitter_app.py
-      - name: Launch test
+      - name: App test (split and check a clip through the window)
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist\VideoSplitter.exe -ArgumentList "--selftest" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Launch test failed: $($p.ExitCode)" }
-      - uses: actions/upload-artifact@v4
+          $p = Start-Process -FilePath dist\VideoSplitter.exe -ArgumentList "--selftest","tests\synthetic_open_gop.mov","0.7MB","selftest_out" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "App test failed: $($p.ExitCode)" }
+          Get-ChildItem selftest_out
+      - uses: actions/upload-artifact@v5
         with:
           name: VideoSplitter-Windows
           path: dist/VideoSplitter.exe
@@ -34,7 +35,7 @@ jobs:
   macos:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install universal2 Python from python.org
         run: |
           curl -fsSLO "https://www.python.org/ftp/python/${PY_VERSION}/python-${PY_VERSION}-macos11.pkg"
@@ -48,13 +49,20 @@ jobs:
           $PY -m PyInstaller --noconfirm --windowed --target-arch universal2 \
             --name "Video Splitter" --osx-bundle-identifier org.reload.videosplitter \
             video_splitter_app.py
+          VERSION=$(grep -E '^APP_VERSION' video_splitter_app.py | cut -d'"' -f2)
+          PLIST="dist/Video Splitter.app/Contents/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "$VERSION" "$PLIST"
+          plutil -replace CFBundleVersion -string "$VERSION" "$PLIST"
+          plutil -replace NSHighResolutionCapable -bool true "$PLIST"
+          codesign --force --deep --sign - "dist/Video Splitter.app"
           lipo -archs "dist/Video Splitter.app/Contents/MacOS/Video Splitter"
-          plutil -p "dist/Video Splitter.app/Contents/Info.plist" | grep -i minimum || true
-      - name: Launch test
-        run: '"dist/Video Splitter.app/Contents/MacOS/Video Splitter" --selftest'
+      - name: App test (split and check a clip through the window)
+        run: |
+          "dist/Video Splitter.app/Contents/MacOS/Video Splitter" --selftest tests/synthetic_open_gop.mov 0.7MB selftest_out
+          ls -l selftest_out
       - name: Zip
         run: cd dist && ditto -c -k --sequesterRsrc --keepParent "Video Splitter.app" "Video-Splitter-macOS.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: VideoSplitter-macOS
           path: dist/Video-Splitter-macOS.zip

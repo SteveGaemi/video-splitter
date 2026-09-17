@@ -25,6 +25,8 @@ class App:
         self.events = queue.Queue()
         self.worker = None
         self.out_dir_auto = True
+        self.quiet = False  # selftest: no dialogs
+        self.finished = False
 
         pad = {"padx": 8, "pady": 4}
         form = ttk.Frame(root, padding=12)
@@ -155,7 +157,7 @@ class App:
                     self.status_var.set(value)
                 elif kind == "ask":
                     question, answer, ready = value
-                    answer["yes"] = messagebox.askyesno("Video Splitter", question)
+                    answer["yes"] = self.quiet or messagebox.askyesno("Video Splitter", question)
                     ready.set()
                 elif kind == "error":
                     self.status_var.set("Stopped with an error.")
@@ -163,8 +165,10 @@ class App:
                     self.log_text.insert("end", "Error: %s\n" % value)
                     self.log_text.see("end")
                     self.log_text.configure(state="disabled")
-                    messagebox.showerror("Video Splitter", value)
+                    if not self.quiet:
+                        messagebox.showerror("Video Splitter", value)
                 elif kind == "done":
+                    self.finished = True
                     self.split_button.state(["!disabled"])
                     self.join_button.state(["!disabled"])
         except queue.Empty:
@@ -173,29 +177,37 @@ class App:
 
     # ---- split ----------------------------------------------------------
 
+    def warn(self, message):
+        if self.quiet:
+            self.log("Warning: %s" % message)
+            self.events.put(("status", "Stopped: %s" % message))
+            self.events.put(("done", None))
+        else:
+            messagebox.showwarning("Video Splitter", message)
+
     def start_split(self):
         source = self.input_var.get().strip()
         out_dir = self.out_var.get().strip()
         if not source or not os.path.exists(source):
-            messagebox.showwarning("Video Splitter", "Choose a video file or folder first.")
+            self.warn("Choose a video file or folder first.")
             return
         try:
             target = movsplit.parse_size(self.size_var.get() + self.unit_var.get())
         except movsplit.SplitError as e:
-            messagebox.showwarning("Video Splitter", str(e))
+            self.warn(str(e))
             return
         if target <= 0:
-            messagebox.showwarning("Video Splitter", "The size must be larger than zero.")
+            self.warn("The size must be larger than zero.")
             return
         if not out_dir:
-            messagebox.showwarning("Video Splitter", "Choose where to save the parts.")
+            self.warn("Choose where to save the parts.")
             return
         if os.path.isdir(source):
             files = sorted(os.path.join(source, f) for f in os.listdir(source)
                            if f.lower().endswith(VIDEO_EXTS) and not f.startswith(".")
                            and not re.search(r"_part\d+\.[^.]+$", f))
             if not files:
-                messagebox.showwarning("Video Splitter", "No videos found in that folder.")
+                self.warn("No videos found in that folder.")
                 return
         else:
             files = [source]
@@ -279,6 +291,36 @@ class App:
         self.run_in_background(work)
 
 
+def run_selftest(root, app, args):
+    """--selftest [VIDEO SIZE OUTDIR]: open the window; with arguments, also split
+    VIDEO through the window's own code path, check the parts and exit with 0 on
+    success. Used to test the packaged apps."""
+    result = {"code": 0}
+    if len(args) != 3:
+        root.after(500, root.destroy)
+        return result
+    video, size, out_dir = args
+    app.quiet = True
+    app.set_input(video)
+    app.out_var.set(out_dir)
+    app.size_var.set(size[:-2])  # e.g. "1.5MB" or "2GB"
+    app.unit_var.set(size[-2:].upper())
+    root.after(300, app.start_split)
+
+    def wait():
+        if not app.finished or not app.events.empty():
+            root.after(200, wait)
+            return
+        log = app.log_text.get("1.0", "end")
+        print(log)
+        print("STATUS:", app.status_var.get())
+        ok = app.status_var.get() == "Done." and "OK: the parts rebuild" in log
+        result["code"] = 0 if ok else 1
+        root.destroy()
+    root.after(1000, wait)
+    return result
+
+
 def main():
     if sys.platform == "win32":
         try:  # sharp text on high-DPI Windows displays
@@ -287,10 +329,13 @@ def main():
         except Exception:
             pass
     root = tk.Tk()
-    App(root)
-    if "--selftest" in sys.argv:  # used by the build to check the bundled Tk works
-        root.after(500, root.destroy)
+    app = App(root)
+    result = None
+    if "--selftest" in sys.argv:
+        result = run_selftest(root, app, sys.argv[sys.argv.index("--selftest") + 1:])
     root.mainloop()
+    if result:
+        sys.exit(result["code"])
 
 
 if __name__ == "__main__":
