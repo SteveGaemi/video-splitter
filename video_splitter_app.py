@@ -11,7 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 
 import movsplit
 
-APP_VERSION = "1.0"
+APP_VERSION = "1.0.1"
 VIDEO_EXTS = (".mov", ".mp4", ".m4v")
 LOG_FONT = ("Consolas", 10) if sys.platform == "win32" else ("Menlo", 11)
 ALL_FILES = ("All files", "*.*" if sys.platform == "win32" else "*")

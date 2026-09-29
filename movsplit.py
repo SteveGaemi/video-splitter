@@ -607,7 +607,8 @@ def build_stbl_leaf(box, out, chunk_offsets, chunk_runs):
         return make_box(typ, b"\0\0\0\0" + struct.pack(">I", len(chunk_runs)) +
                         b"".join(struct.pack(">III", *r) for r in chunk_runs))
     if typ in (b"stco", b"co64"):
-        if chunk_offsets and max(chunk_offsets) >= 2 ** 32:
+        # Keep the original's 32/64-bit choice unless larger offsets force co64.
+        if typ == b"co64" or (chunk_offsets and max(chunk_offsets) >= 2 ** 32):
             return make_box(b"co64", b"\0\0\0\0" + struct.pack(
                 ">I%dQ" % len(chunk_offsets), len(chunk_offsets), *chunk_offsets))
         return make_box(b"stco", b"\0\0\0\0" + struct.pack(
@@ -1127,7 +1128,11 @@ def compare_structures(orig, other_moov_bytes, other_top_boxes, tracks_other, ot
         ok = False
     a_leaves = moov_leaves(orig)
     b_leaves = moov_leaves(other_moov_bytes)
-    if [p for p, _ in a_leaves] != [p for p, _ in b_leaves]:
+
+    def shape(leaves):  # stco and co64 hold the same information in 32/64 bits
+        return [p.replace("/co64[", "/stco[") for p, _ in leaves]
+
+    if shape(a_leaves) != shape(b_leaves):
         log("  DIFFERENT: box structure")
         return False
     compared = 0
