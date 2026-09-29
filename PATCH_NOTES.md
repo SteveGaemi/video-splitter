@@ -21,6 +21,7 @@ Splitting a video larger than 4 GB produced correct parts, but the automatic che
 
 **Tested**
 - REP01_Baseline_ipad2.MOV (6.68 GB, 10.9 min) at 4 GB: 2 parts (4.00 GB + 2.68 GB), rebuilt the original exactly. First file to use 64-bit positions.
+- REP01_Baseline_ipad2.MOV at 2 GB: 4 parts, rejoined and fully decoded. All 39,095 video frames and all audio identical, both in the rejoined file and in the parts played end to end.
 - All 8 CAM_2 recordings at 40 MB and 150 MB: 11 splits, all passed, up to 22 parts.
 - All earlier tests re-run to confirm the fix broke nothing.
 - The existing parts in `data/pilot/CAM_1_split/` (IMG_0033 at 200 MB) confirmed to rebuild the original exactly.
