@@ -37,7 +37,7 @@ There is also a non-interactive mode, used by the builds to test the packaged ap
 /opt/homebrew/bin/python3.14 video_splitter_app.py --selftest "<VIDEO>" <SIZE> "<OUTPUT FOLDER>"
 ```
 
-where `<VIDEO>` is the video file to split, `<SIZE>` the maximum part size (e.g. `200MB`) and `<OUTPUT FOLDER>` where the parts are written.
+where `<VIDEO>` is the full path of the video file to split, `<SIZE>` the maximum part size (e.g. `200MB`) and `<OUTPUT FOLDER>` the full path of the folder the parts are written to.
 
 If `import tkinter` fails with `Library not loaded: .../libtcl9.0.dylib`, Homebrew has upgraded `tcl-tk` out from under `python-tk`. Rebuild it against the current version:
 
@@ -49,15 +49,23 @@ brew reinstall python-tk@3.14
 
 The window app is the usual way in. `movsplit.py` does the same work from a terminal, which is handy for scripting or for checking files in bulk. Any Python 3.9+ works; no packages and no Tk are needed for the command line.
 
-Run the commands from the folder holding `movsplit.py`. In the examples below, replace the angle-bracketed placeholders with your own paths, and keep the quotes: paths often contain spaces.
+The examples below call the script as `movsplit.py`, which works once you have changed into the folder that holds it:
+
+```bash
+cd "<FOLDER HOLDING movsplit.py>"
+```
+
+Without that step, give the full path to the script instead, for example `python3 "/Users/you/video_splitter/movsplit.py" split ...`.
+
+Replace the angle-bracketed placeholders with your own values, and keep the quotes: paths often contain spaces. The videos being split normally live somewhere other than the script's folder, so the file placeholders are **full paths**, each beginning at the root of the disk (`/Users/...` on macOS, `C:\Users\...` on Windows). A path relative to the folder you are currently in also works, if you prefer to type less.
 
 | Placeholder | Meaning |
 |---|---|
-| `<VIDEO>` | the video file to split, or the original to check against |
+| `<VIDEO>` | full path of the video file to split, or of the original to check against |
 | `<SIZE>` | maximum size of each part, e.g. `500MB`, `2GB`, `1.5GB` |
-| `<OUTPUT FOLDER>` | folder the parts or the rejoined file are written to |
-| `<PART>` | any one part file; its siblings are found automatically |
-| `<FILE A>`, `<FILE B>` | the two files to compare |
+| `<OUTPUT FOLDER>` | full path of the folder the parts or the rejoined file are written to |
+| `<PART>` | full path of any one part file; its siblings are found automatically |
+| `<FILE A>`, `<FILE B>` | full paths of the two files to compare |
 
 Split a video into parts no larger than `<SIZE>`:
 
