@@ -60,3 +60,44 @@ First release. Splits a video into parts no larger than a size you choose, witho
 - The apps are not signed with an Apple Developer ID or a Windows certificate, so each computer shows a security warning the first time. The guides explain how to get past it.
 - Only QuickTime/MP4 videos (`.mov`, `.mp4`, `.m4v`). Files that store media outside the file, fragmented MP4 files, and files with multi-entry edit lists are refused with a message rather than split.
 - The smallest possible part is the stretch between two keyframes, about 2.5 MB for these recordings. The app says so if the requested size is too small.
+
+---
+
+## Dependencies
+
+As of version 1.0.1, checked 2026-12-10. Each layer is separate: a collaborator running the app needs nothing from the layers below.
+
+### Running the app (collaborators)
+
+**Nothing to install.** Everything the app needs is inside it:
+
+| Bundled | Version |
+|---|---|
+| Python runtime | 3.13.15 |
+| Tcl/Tk (window toolkit) | as supplied with that Python |
+| OpenSSL library (`libcrypto`), used by Python's `hashlib` | as supplied with that Python |
+| Python standard-library modules | as supplied with that Python |
+
+Only the operating system is required: macOS 11 or later (Intel or Apple Silicon), or 64-bit Windows 10/11. No Python, no FFmpeg, no administrator rights.
+
+### Running from source
+
+Python 3.9 or later, with no packages to install. The two shipped files import only the standard library:
+
+`argparse`, `bisect`, `ctypes`, `fractions`, `glob`, `hashlib`, `json`, `os`, `queue`, `re`, `struct`, `sys`, `threading`, `tkinter`, `traceback`
+
+- The window app needs a working `tkinter`. On macOS, Apple's built-in `/usr/bin/python3` ships Tk 8.5 and draws a blank window on current macOS; use Homebrew's `python@3.14` with `python-tk@3.14`.
+- `movsplit.py` on the command line needs no `tkinter` and runs on Apple's built-in Python.
+- There are no networking imports (no `socket`, `urllib`, `http`, `requests`), so the app cannot transmit anything. This is the basis for the security answers given to collaborating institutions.
+
+### Building the apps
+
+| Dependency | Purpose |
+|---|---|
+| PyInstaller 6.11 or later (below 7) | Packages the app into a single file or bundle |
+| Python 3.13.15 from python.org (macOS) | Gives the Mac app Intel + Apple Silicon support and macOS 11 compatibility |
+| GitHub Actions runners (`windows-latest`, `macos-latest`) | Build and test on real Windows and macOS |
+
+### Running the tests
+
+`ffmpeg` and `ffprobe` are used only by `roundtrip_test.py` and `tests/test_movsplit.py`, as an independent decoder to check the splitter's output. They are never used to split or rejoin anything, and are not part of the app. `tests/test_movsplit.py` skips its decoding checks if FFmpeg is not installed.
