@@ -1,0 +1,22 @@
+# Video Splitter - Python package requirements
+#
+# There are none. The app imports only the Python standard library, so
+# `pip install -r requirements.txt` installs nothing and succeeds.
+#
+# Needed to run the app:
+#   - Python 3.9 or later
+#   - a working tkinter, for the window app only (see DEPENDENCIES.md; on macOS
+#     use Homebrew's python@3.14 with python-tk@3.14, as Apple's Python ships
+#     Tk 8.5 and draws a blank window). tkinter is part of the standard library
+#     and cannot be installed with pip.
+#   - nothing at all for the packaged apps, which bundle their own runtime.
+#
+# Needed to build the packaged apps (not to run them):
+#   pyinstaller>=6.11,<7
+#
+# Needed to run the tests (not to run the app):
+#   ffmpeg and ffprobe, installed with the system package manager, not pip.
+#
+# This file is intentionally left without package lines. If one ever appears
+# here, it is a change worth questioning: the app is meant to stay
+# standard-library-only so collaborators need nothing installed.
