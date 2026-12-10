@@ -34,8 +34,10 @@ The app prints nothing on startup; the window simply opens, and messages appear 
 There is also a non-interactive mode, used by the builds to test the packaged apps. It opens the window, splits a video through the window's own code path, checks the parts and exits 0 on success:
 
 ```bash
-/opt/homebrew/bin/python3.14 video_splitter_app.py --selftest "/path/to/IMG_0033.MOV" 200MB "/path/to/output folder"
+/opt/homebrew/bin/python3.14 video_splitter_app.py --selftest "<VIDEO>" <SIZE> "<OUTPUT FOLDER>"
 ```
+
+where `<VIDEO>` is the video file to split, `<SIZE>` the maximum part size (e.g. `200MB`) and `<OUTPUT FOLDER>` where the parts are written.
 
 If `import tkinter` fails with `Library not loaded: .../libtcl9.0.dylib`, Homebrew has upgraded `tcl-tk` out from under `python-tk`. Rebuild it against the current version:
 
@@ -47,20 +49,32 @@ brew reinstall python-tk@3.14
 
 The window app is the usual way in. `movsplit.py` does the same work from a terminal, which is handy for scripting or for checking files in bulk. Any Python 3.9+ works; no packages and no Tk are needed for the command line.
 
-Run the commands from the folder holding `movsplit.py`. Quote paths that contain spaces.
+Run the commands from the folder holding `movsplit.py`. In the examples below, replace the angle-bracketed placeholders with your own paths, and keep the quotes: paths often contain spaces.
 
-Split a recording into parts of at most 200 MB:
+| Placeholder | Meaning |
+|---|---|
+| `<VIDEO>` | the video file to split, or the original to check against |
+| `<SIZE>` | maximum size of each part, e.g. `500MB`, `2GB`, `1.5GB` |
+| `<OUTPUT FOLDER>` | folder the parts or the rejoined file are written to |
+| `<PART>` | any one part file; its siblings are found automatically |
+| `<FILE A>`, `<FILE B>` | the two files to compare |
+
+Split a video into parts no larger than `<SIZE>`:
 
 ```bash
-python3 movsplit.py split "/path/to/IMG_0033.MOV" --size 200MB
+python3 movsplit.py split "<VIDEO>" --size <SIZE>
 ```
 
-The parts (`IMG_0033_part01.MOV`, `_part02`, …) go into a new `split/` folder beside the original. Use `--out "/some/other/folder"` to send them elsewhere.
-
-Verify that the parts rebuild the original exactly. Give the original and any one part; the rest are found automatically:
+The parts are named after the original with `_part01`, `_part02`, … appended, and go into a new `split/` folder beside it. To send them elsewhere:
 
 ```bash
-python3 movsplit.py verify "/path/to/IMG_0033.MOV" "/path/to/split/IMG_0033_part01.MOV"
+python3 movsplit.py split "<VIDEO>" --size <SIZE> --out "<OUTPUT FOLDER>"
+```
+
+Verify that the parts rebuild the original exactly. Give the original and any one part:
+
+```bash
+python3 movsplit.py verify "<VIDEO>" "<PART>"
 ```
 
 It prints `MATCH` or `MISMATCH` and exits 0 or 1, so it can be used in a script.
@@ -68,15 +82,19 @@ It prints `MATCH` or `MISMATCH` and exits 0 or 1, so it can be used in a script.
 Rejoin the parts into a single file. Again, any one part is enough:
 
 ```bash
-python3 movsplit.py join "/path/to/split/IMG_0033_part01.MOV"
+python3 movsplit.py join "<PART>"
 ```
 
-The result is written as `rejoined_<original name>` beside the parts, unless `--out` says otherwise.
+The result is written as `rejoined_<original name>` beside the parts, or into `<OUTPUT FOLDER>` if given:
+
+```bash
+python3 movsplit.py join "<PART>" --out "<OUTPUT FOLDER>"
+```
 
 Compare any two files sample by sample, for example an original against a rejoined copy:
 
 ```bash
-python3 movsplit.py compare "/path/to/IMG_0033.MOV" "/path/to/split/rejoined_IMG_0033.MOV"
+python3 movsplit.py compare "<FILE A>" "<FILE B>"
 ```
 
 Notes:
