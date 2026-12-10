@@ -56,7 +56,7 @@ queue  re  struct  sys  threading  tkinter  traceback
 
 Notes:
 
-- **The window app needs a working `tkinter`.** On macOS, Apple's built-in `/usr/bin/python3` ships Tk 8.5, which draws a blank window on current macOS. Use Homebrew's `python@3.14` together with `python-tk@3.14`.
+- **The window app needs a working `tkinter`.** On macOS, Apple's built-in `/usr/bin/python3` ships Tk 8.5, which draws a blank window on current macOS. Use Homebrew's `python@3.14` together with `python-tk@3.14`. If Homebrew later upgrades `tcl-tk` on its own, `import tkinter` fails with `Library not loaded: .../libtcl9.0.dylib`; `brew reinstall python-tk@3.14` rebuilds it against the current Tcl/Tk. This happened on 2026-12-10 and was fixed that way (Tk 9.1).
 - **The command-line tool needs no `tkinter`.** `movsplit.py` runs on Apple's built-in Python with no extra installation.
 - **`ctypes` is used once,** to tell Windows the app is high-DPI aware so text is sharp. It is wrapped in a try/except and does nothing on macOS.
 

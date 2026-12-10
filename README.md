@@ -9,6 +9,40 @@ Splits large QuickTime/MP4 videos into parts no bigger than a chosen size, witho
 
 GitHub Actions builds `VideoSplitter.exe` (Windows) and `Video Splitter.app` (macOS 11+, Intel and Apple Silicon) on every push.
 
+## Running the window app from source
+
+The window app needs a Python with a working `tkinter`. On macOS, Apple's `/usr/bin/python3` ships Tk 8.5 and draws a blank window, so use Homebrew's:
+
+```bash
+brew install python@3.14 python-tk@3.14
+```
+
+Then, from the folder holding the two Python files:
+
+```bash
+/opt/homebrew/bin/python3.14 video_splitter_app.py
+```
+
+On macOS, double-clicking `Video Splitter.command` in the same folder runs exactly that. On Windows or Linux, any Python 3.9+ with tkinter works:
+
+```bash
+python video_splitter_app.py
+```
+
+The app prints nothing on startup; the window simply opens, and messages appear in its own log area. Output in the terminal means something went wrong.
+
+There is also a non-interactive mode, used by the builds to test the packaged apps. It opens the window, splits a video through the window's own code path, checks the parts and exits 0 on success:
+
+```bash
+/opt/homebrew/bin/python3.14 video_splitter_app.py --selftest "/path/to/IMG_0033.MOV" 200MB "/path/to/output folder"
+```
+
+If `import tkinter` fails with `Library not loaded: .../libtcl9.0.dylib`, Homebrew has upgraded `tcl-tk` out from under `python-tk`. Rebuild it against the current version:
+
+```bash
+brew reinstall python-tk@3.14
+```
+
 ## Command-line use
 
 The window app is the usual way in. `movsplit.py` does the same work from a terminal, which is handy for scripting or for checking files in bulk. Any Python 3.9+ works; no packages and no Tk are needed for the command line.
